@@ -13,7 +13,7 @@ External Plugin Support turned on.
 v2: adds a strobe tuner (TUNER page; mutes output while on) and a Halo-style delay mode. The screen
 layout lives in skins/. Original approximation, not a copy of any pedal.
 
-Not yet tested on hardware; in particular, whether the MPC screen redraws the live strobe is unverified.
+Tested on an Akai MPC: the plugin loads, the AmpHead skin displays correctly and the strobe tuner redraws live.
 
 Skins: `skins/AmpHead.json` is an original amp-head look (charcoal panel, brass knobs, amber
 indicators). Regenerate its images with `python3 tools/make_amp_skin.py`.
