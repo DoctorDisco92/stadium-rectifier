@@ -13,7 +13,6 @@ External Plugin Support turned on.
 v2: adds a strobe tuner (TUNER page; mutes output while on) and a Halo-style delay mode. The screen
 layout lives in skins/. Original approximation, not a copy of any pedal.
 
-Tested on an Akai MPC: the plugin loads, the AmpHead skin displays correctly and the strobe tuner redraws live.
+Tested on an Akai MPC (2.0.0, original skin): the plugin loads and the strobe tuner redraws live. The diamond-plate skin in 2.0.2 has not been checked on hardware yet.
 
-Skins: `skins/AmpHead.json` is an original amp-head look (charcoal panel, brass knobs, amber
-indicators). Regenerate its images with `python3 tools/make_amp_skin.py`.
+Skins: the active skin is a diamond-plate steel panel with red knobs (`skins/TUI.json`). The original look is kept as `skins/Classic.json`; copy it over `TUI.json` to switch back.
