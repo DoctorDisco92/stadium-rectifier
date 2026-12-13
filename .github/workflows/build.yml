@@ -20,9 +20,9 @@ jobs:
           python3 "$RUNNER_TEMP/sdk/tools/build.py" "$P"
           cp LICENSE "$P/build/Homebrew - VST - Stadium Drive/"
           cd "$P/build"
-          zip -r "$GITHUB_WORKSPACE/StadiumDrive-2.0.1-mpc-sdk.zip" "Homebrew - VST - Stadium Drive"
+          zip -r "$GITHUB_WORKSPACE/StadiumDrive-2.0.2-mpc-sdk.zip" "Homebrew - VST - Stadium Drive"
       - name: Create draft release
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release create v2.0.1 StadiumDrive-2.0.1-mpc-sdk.zip --draft --title "Stadium Drive 2.0.1" --notes "Renamed from Stadium Rectifier (same plugin ID and parameters, so saved projects still load; remove the old Stadium Rectifier folder before installing). v2 - strobe tuner, Halo delay mode, AmpHead skin. Tested on an Akai MPC. MPC OS 3.10.1 or later."
+          gh release create v2.0.2 StadiumDrive-2.0.2-mpc-sdk.zip --draft --title "Stadium Drive 2.0.2" --notes "2.0.2: new diamond-plate skin with red knobs on every page (the original look is kept as skins/Classic.json). v2 - strobe tuner, Halo delay mode. The plugin and tuner were tested on an Akai MPC with 2.0.0; the new skin is not yet checked on hardware. MPC OS 3.10.1 or later."
