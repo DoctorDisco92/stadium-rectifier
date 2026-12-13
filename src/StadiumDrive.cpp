@@ -1,4 +1,4 @@
-// Stadium Rectifier - high-gain stadium-rock guitar effect by Homebrew
+// Stadium Drive - high-gain stadium-rock guitar effect by Homebrew
 //
 // Signal flow (mono amp, stereo effects):
 //   in -> tight low cut -> noise gate -> compressor -> 900 Hz push
@@ -35,9 +35,9 @@ struct Comb {
 };
 } // namespace
 
-class StadiumRectifier : public mpc::Plugin {
+class StadiumDrive : public mpc::Plugin {
 public:
-    StadiumRectifier() : mpc::Plugin(makeInfo()) {
+    StadiumDrive() : mpc::Plugin(makeInfo()) {
         addParam(mpc::floatParam("output", "Output", -24.0f, 12.0f, -6.0f, "dB", 1));
         addParam(mpc::floatParam("gain", "Gain", 0.0f, 100.0f, 70.0f, "%", 0));
         addParam(mpc::logParam("tight", "Tight", 60.0f, 300.0f, 120.0f, "Hz", 0));
@@ -63,7 +63,7 @@ public:
         addParam(note); addParam(cents); addParam(strobe);
         //                     out   gain tight comp gate  bass  mid  treb  cho echo time rev cab
         addProgram("Stadium", {-6,   70,  120,  60,  -55,  3,   -3,   2,    45, 18,  360, 15, 1, 0, 35, 40, 0});
-        addProgram("Recto Chug", {-7, 90, 140,  30,  -48,  6,   -7,   4,    0,  0,   360, 6,  1, 0, 35, 40, 0});
+        addProgram("Chug", {-7, 90, 140,  30,  -48,  6,   -7,   4,    0,  0,   360, 6,  1, 0, 35, 40, 0});
         addProgram("Arena Lead", {-7, 82, 110,  70,  -58,  1,    3,   1,    35, 32,  420, 24, 1, 0, 35, 40, 0});
         addProgram("80s Clean", {-3,  12, 100,  75,  -70,  1,   -2,   4,    70, 20,  380, 28, 1, 0, 35, 40, 0});
         addProgram("Halo Lead", {-7, 75, 115, 65, -58, 2, 1, 2, 25, 30, 500, 16, 1, 1, 40, 45, 0});
@@ -242,7 +242,7 @@ private:
     StrobeTuner tuner_;
     static mpc::PluginInfo makeInfo() {
         mpc::PluginInfo i;
-        i.name = "Stadium Rectifier";
+        i.name = "Stadium Drive";
         i.vendor = "Homebrew";
         i.uniqueId = MPC_FOURCC('H','T','L','W');
         i.isInstrument = false;
@@ -259,4 +259,4 @@ private:
     int hold_ = 0;
 };
 
-MPC_PLUGIN_ENTRY(StadiumRectifier)
+MPC_PLUGIN_ENTRY(StadiumDrive)

@@ -1,14 +1,14 @@
 {
-  "name": "Stadium Rectifier",
+  "name": "Stadium Drive",
   "manufacturer": "Homebrew",
-  "version": "2.0.0",
+  "version": "2.0.1",
   "format": "vst2",
   "kind": "effect",
   "uid": "HTLW",
   "numInputs": 2,
   "numOutputs": 2,
   "category": "Effect",
-  "shortName": "Stadium Rect",
+  "shortName": "Stadium Drive",
   "knobs": [
     {
       "parameter": 1,
@@ -37,8 +37,8 @@
       "label": "Reverb"
     }
   ],
-  "file32": "VST/stadium-rectifier-arm32.so",
-  "file64": "VST/stadium-rectifier-arm64.so",
+  "file32": "VST/stadium-drive-arm32.so",
+  "file64": "VST/stadium-drive-arm64.so",
   "description": "High-gain stadium-rock guitar effect: gate, compressor, triple gain stage, cab, chorus, echo, reverb.",
   "author": "Homebrew",
   "url": "",
