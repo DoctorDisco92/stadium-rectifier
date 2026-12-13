@@ -46,6 +46,24 @@
           "widget": "knob"
         },
         {
+          "param": "Reverb",
+          "widget": "knob"
+        },
+        {
+          "param": "Cab",
+          "widget": "switch"
+        },
+        "empty"
+      ]
+    },
+    {
+      "name": "DELAY",
+      "controls": [
+        {
+          "param": "Delay Mode",
+          "widget": "switch"
+        },
+        {
           "param": "Echo",
           "widget": "knob"
         },
@@ -54,15 +72,33 @@
           "widget": "knob"
         },
         {
-          "param": "Reverb",
+          "param": "Repeats",
           "widget": "knob"
         },
         {
-          "param": "Cab",
-          "widget": "switch"
+          "param": "Mod",
+          "widget": "knob"
         },
         "empty",
         "empty",
+        "empty"
+      ]
+    },
+    {
+      "name": "TUNER",
+      "controls": [
+        {
+          "param": "Tuner",
+          "widget": "switch"
+        },
+        {
+          "param": "Note",
+          "widget": "knob"
+        },
+        {
+          "param": "Cents",
+          "widget": "knob"
+        },
         "empty"
       ]
     }

@@ -8,6 +8,7 @@
 #include "dsp/biquad.h"
 #include "dsp/delay_line.h"
 #include <cmath>
+#include "tuner.h"
 
 using mpc::dsp::Biquad;
 using mpc::dsp::BiquadCoeffs;
@@ -16,7 +17,8 @@ using mpc::dsp::DelayLine;
 namespace {
 // Parameter order is permanent once projects use the plugin.
 enum { kOutput, kGain, kTight, kComp, kGate, kBass, kMid, kTreble,
-       kChorus, kEcho, kEchoTime, kReverb, kCab, kNumParams };
+       kChorus, kEcho, kEchoTime, kReverb, kCab,
+       kDelayMode, kRepeats, kMod, kTuner, kNote, kCents, kStrobe, kNumParams };
 constexpr float kTwoPi = 6.28318530718f;
 inline float dbToLin(float db) { return std::pow(10.0f, db * 0.05f); }
 // Cheap saturator (no transcendental functions per sample).
@@ -49,11 +51,30 @@ public:
         addParam(mpc::floatParam("echotime", "Echo Time", 50.0f, 800.0f, 360.0f, "ms", 0));
         addParam(mpc::floatParam("reverb", "Reverb", 0.0f, 100.0f, 15.0f, "%", 0));
         addParam(mpc::boolParam("cab", "Cab", true));
+        addParam(mpc::choiceParam("dlymode", "Delay Mode", {"Classic", "Halo"}, 0));
+        addParam(mpc::floatParam("repeats", "Repeats", 0.0f, 85.0f, 35.0f, "%", 0));
+        addParam(mpc::floatParam("mod", "Mod", 0.0f, 100.0f, 40.0f, "%", 0));
+        addParam(mpc::boolParam("tuner", "Tuner", false));
+        // Readouts written by the tuner, not meant to be edited.
+        mpc::Param note = mpc::intParam("note", "Note", -1, 127, -1);
+        mpc::Param cents = mpc::floatParam("cents", "Cents", -50.0f, 50.0f, 0.0f, "ct", 1);
+        mpc::Param strobe = mpc::floatParam("strobe", "Strobe", 0.0f, 1.0f, 0.0f);
+        note.automatable = cents.automatable = strobe.automatable = false;
+        addParam(note); addParam(cents); addParam(strobe);
         //                     out   gain tight comp gate  bass  mid  treb  cho echo time rev cab
-        addProgram("Stadium", {-6,   70,  120,  60,  -55,  3,   -3,   2,    45, 18,  360, 15, 1});
-        addProgram("Recto Chug", {-7, 90, 140,  30,  -48,  6,   -7,   4,    0,  0,   360, 6,  1});
-        addProgram("Arena Lead", {-7, 82, 110,  70,  -58,  1,    3,   1,    35, 32,  420, 24, 1});
-        addProgram("80s Clean", {-3,  12, 100,  75,  -70,  1,   -2,   4,    70, 20,  380, 28, 1});
+        addProgram("Stadium", {-6,   70,  120,  60,  -55,  3,   -3,   2,    45, 18,  360, 15, 1, 0, 35, 40, 0});
+        addProgram("Recto Chug", {-7, 90, 140,  30,  -48,  6,   -7,   4,    0,  0,   360, 6,  1, 0, 35, 40, 0});
+        addProgram("Arena Lead", {-7, 82, 110,  70,  -58,  1,    3,   1,    35, 32,  420, 24, 1, 0, 35, 40, 0});
+        addProgram("80s Clean", {-3,  12, 100,  75,  -70,  1,   -2,   4,    70, 20,  380, 28, 1, 0, 35, 40, 0});
+        addProgram("Halo Lead", {-7, 75, 115, 65, -58, 2, 1, 2, 25, 30, 500, 16, 1, 1, 40, 45, 0});
+    }
+
+    bool formatValue(int index, float v, std::string& out) override {
+        if (index != kNote) return false;
+        static const char* names[12] = {"C","C#","D","D#","E","F","F#","G","G#","A","A#","B"};
+        const int n = (int)std::lround(v);
+        out = n < 0 ? "--" : std::string(names[n % 12]) + std::to_string(n / 12 - 1);
+        return true;
     }
 
     void prepare(double sr, int) override {
@@ -61,6 +82,7 @@ public:
         chorusL_.prepare((int)(0.04 * sr));
         chorusR_.prepare((int)(0.04 * sr));
         echo_.prepare((int)(0.85 * sr));
+        echo2_.prepare((int)(0.85 * sr));
         static const float ms[4] = {29.7f, 37.1f, 41.1f, 43.7f};
         for (int i = 0; i < 4; ++i) {
             comb_[i].len = (int)(ms[i] * 0.001f * sr_);
@@ -70,7 +92,9 @@ public:
     }
 
     void reset() override {
-        chorusL_.reset(); chorusR_.reset(); echo_.reset();
+        chorusL_.reset(); chorusR_.reset(); echo_.reset(); echo2_.reset();
+        lowA_ = lowB_ = echoLp2_ = wow_ = 0.0f;
+        tuner_.reset(sr_);
         for (Comb& c : comb_) { c.d.reset(); c.lp = 0.0f; }
         Biquad* all[] = {&tight_, &push_, &up1_, &up2_, &down1_, &down2_, &inter1_, &inter2_,
                          &bass_, &mid_, &treble_, &cabHp_, &cabThump_, &cabBite_, &cabLp1_, &cabLp2_};
@@ -110,13 +134,24 @@ public:
         cabLp1_.setCoeffs(BiquadCoeffs::lowpass(sr_, 5000.0f, 0.54f));
         cabLp2_.setCoeffs(BiquadCoeffs::lowpass(sr_, 5000.0f, 1.3f));
 
+        const bool halo = getInt(kDelayMode) == 1;
+        const float fb = get(kRepeats) * 0.01f;
+        const float mod = get(kMod) * 0.01f;
+        const bool tuning = getBool(kTuner);
+
         const float* inL = ctx.inputs[0];
         const float* inR = ctx.inputs[1];
         float* outL = ctx.outputs[0];
         float* outR = ctx.outputs[1];
 
         for (int n = 0; n < ctx.numFrames; ++n) {
-            float x = tight_.process(0.5f * (inL[n] + inR[n]));
+            const float in = 0.5f * (inL[n] + inR[n]);
+            if (tuning) {                       // tuner mutes the output
+                if (tuner_.process(in)) publishTuner();
+                outL[n] = outR[n] = 0.0f;
+                continue;
+            }
+            float x = tight_.process(in);
 
             // Gate and compressor share one envelope follower.
             const float level = std::fabs(x);
@@ -155,10 +190,31 @@ public:
 
             // Echo (time changes glide to avoid clicks).
             echoDelay_ += 0.0005f * (timeTarget - echoDelay_);
-            const float tap = echo_.readLinear(echoDelay_);
-            echoLp_ += 0.4f * (tap - echoLp_);
-            echo_.write(y + 0.35f * echoLp_);
-            l += echo * echoLp_; r += echo * echoLp_;
+            if (!halo) {
+                const float tap = echo_.readLinear(echoDelay_);
+                echoLp_ += 0.4f * (tap - echoLp_);
+                echo_.write(y + fb * echoLp_);
+                l += echo * echoLp_; r += echo * echoLp_;
+            } else {
+                // Halo-style: two tape-like echoes (quarter on the left, dotted
+                // eighth on the right) with wobble, filtering and soft saturation.
+                wow_ += 0.7f / sr_;
+                if (wow_ >= 1.0f) wow_ -= 1.0f;
+                const float w = 4.0f * std::fabs(wow_ - 0.5f) - 1.0f;
+                const float soft = w * (1.5f - 0.5f * w * w);
+                const float depth = mod * 0.0025f * sr_;
+                const float t1 = echo_.readLinear(echoDelay_ + depth * (1.0f + soft));
+                const float t2 = echo2_.readLinear(0.75f * echoDelay_ + depth * (1.0f - soft));
+                echoLp_ += 0.38f * (t1 - echoLp_);      // darken
+                echoLp2_ += 0.38f * (t2 - echoLp2_);
+                lowA_ += 0.03f * (echoLp_ - lowA_);     // thin out the lows
+                lowB_ += 0.03f * (echoLp2_ - lowB_);
+                const float e1 = echoLp_ - lowA_, e2 = echoLp2_ - lowB_;
+                echo_.write(sat(y * 0.9f + fb * (0.8f * e1 + 0.2f * e2)));
+                echo2_.write(sat(y * 0.9f + fb * (0.8f * e2 + 0.2f * e1)));
+                l += echo * 1.3f * (e1 + 0.35f * e2);
+                r += echo * 1.3f * (e2 + 0.35f * e1);
+            }
 
             // Small four-comb reverb, decorrelated between the two sides.
             const float a = comb_[0].process(y), b = comb_[1].process(y);
@@ -173,6 +229,17 @@ public:
     }
 
 private:
+    void publishTuner() {
+        set(kNote, (float)tuner_.note);
+        set(kCents, tuner_.cents);
+        set(kStrobe, tuner_.strobe);
+        notifyHostParameterChanged(kNote);
+        notifyHostParameterChanged(kCents);
+        notifyHostParameterChanged(kStrobe);
+    }
+    DelayLine echo2_;
+    float echoLp2_ = 0.0f, lowA_ = 0.0f, lowB_ = 0.0f, wow_ = 0.0f;
+    StrobeTuner tuner_;
     static mpc::PluginInfo makeInfo() {
         mpc::PluginInfo i;
         i.name = "Stadium Rectifier";
