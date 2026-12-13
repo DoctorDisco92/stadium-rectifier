@@ -1,0 +1,46 @@
+{
+  "name": "Stadium Rectifier",
+  "manufacturer": "Homebrew",
+  "version": "1.0.0",
+  "format": "vst2",
+  "kind": "effect",
+  "uid": "HTLW",
+  "numInputs": 2,
+  "numOutputs": 2,
+  "category": "Effect",
+  "shortName": "Stadium Rect",
+  "knobs": [
+    {
+      "parameter": 1,
+      "label": "Gain"
+    },
+    {
+      "parameter": 6,
+      "label": "Mid"
+    },
+    {
+      "parameter": 0,
+      "label": "Output"
+    }
+  ],
+  "shiftKnobs": [
+    {
+      "parameter": 8,
+      "label": "Chorus"
+    },
+    {
+      "parameter": 9,
+      "label": "Echo"
+    },
+    {
+      "parameter": 11,
+      "label": "Reverb"
+    }
+  ],
+  "file32": "VST/stadium-rectifier-arm32.so",
+  "file64": "VST/stadium-rectifier-arm64.so",
+  "description": "High-gain stadium-rock guitar effect: gate, compressor, triple gain stage, cab, chorus, echo, reverb.",
+  "author": "Homebrew",
+  "url": "",
+  "license": "MIT"
+}
