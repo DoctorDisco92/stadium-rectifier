@@ -16,7 +16,7 @@ jobs:
           python3 -m pip install ziglang
           P="$RUNNER_TEMP/sdk/plugins/Stadium Rectifier"
           mkdir -p "$P"
-          cp -r plugin.json ui.json README.md src "$P/"
+          cp -r plugin.json ui.json README.md src skins "$P/"
           python3 "$RUNNER_TEMP/sdk/tools/build.py" "$P"
           cp LICENSE "$P/build/Homebrew - VST - Stadium Rectifier/"
           cd "$P/build"
