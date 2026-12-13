@@ -24,4 +24,5 @@ jobs:
       - name: Create draft release
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh release create v2.0.0 StadiumRectifier-2.0.0-mpc-sdk.zip --draft --title "Stadium Rectifier 2.0.0" --notes "v2: strobe tuner, Halo delay mode, AmpHead skin. Untested on hardware. MPC OS 3.10.1 or later."
+        run: |
+          gh release create v2.0.0 StadiumRectifier-2.0.0-mpc-sdk.zip --draft --title "Stadium Rectifier 2.0.0" --notes "v2 - strobe tuner, Halo delay mode, AmpHead skin. Untested on hardware. MPC OS 3.10.1 or later."
